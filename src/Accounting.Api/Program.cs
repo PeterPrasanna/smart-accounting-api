@@ -1,9 +1,17 @@
 
+using Accounting.Infrastructure;
+using Accounting.Infrastructure.Persistence;
+using Accounting.Infrastructure.Persistence.Seed;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Register application services.
+// Infrastructure.
+builder.Services.AddInfrastructure(builder.Configuration);
+
+// Controllers.
 builder.Services.AddControllers();
 
+// Swagger.
 builder.Services.AddEndpointsApiExplorer();
 
 builder.Services.AddSwaggerGen(options =>
@@ -16,11 +24,12 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 
-builder.Services.AddHealthChecks();
+// Health checks.
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<AccountingDbContext>("sqlserver");
 
 var app = builder.Build();
 
-// Enable API documentation in development.
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -31,6 +40,17 @@ if (app.Environment.IsDevelopment())
             "/swagger/v1/swagger.json",
             "Smart Accounting API V1");
     });
+
+    // Seed demo data only in development.
+    if (app.Configuration.GetValue<bool>("Database:SeedDemoData"))
+    {
+        await using var scope = app.Services.CreateAsyncScope();
+
+        var seeder = scope.ServiceProvider
+            .GetRequiredService<DatabaseSeeder>();
+
+        await seeder.SeedAsync();
+    }
 }
 
 app.MapControllers();
@@ -39,5 +59,4 @@ app.MapHealthChecks("/health");
 
 app.Run();
 
-// Required for future integration tests.
 public partial class Program { }
