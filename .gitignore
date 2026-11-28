@@ -492,3 +492,7 @@ appsettings.Local.json
 TestResults/
 
 coverage/
+
+# Test coverage
+coverage-report/
+TestResults/

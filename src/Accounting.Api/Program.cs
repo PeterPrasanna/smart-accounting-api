@@ -6,6 +6,7 @@ using Accounting.Infrastructure.Persistence;
 using Accounting.Infrastructure.Persistence.Seed;
 using System.Text.Json.Serialization;
 using Accounting.Infrastructure.Identity;
+using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -32,15 +33,36 @@ builder.Services.AddProblemDetails();
 // Swagger.
 builder.Services.AddEndpointsApiExplorer();
 
+
 builder.Services.AddSwaggerGen(options =>
 {
-    options.SwaggerDoc("v1", new()
+    options.SwaggerDoc("v1", new OpenApiInfo
     {
         Title = "Smart Accounting API",
         Version = "v1",
-        Description = "Accounting and invoice management API."
+        Description = "Accounting and invoice management API " +
+                      "with JWT authentication and role-based authorization."
     });
+
+    options.AddSecurityDefinition("Bearer",
+        new OpenApiSecurityScheme
+        {
+            Name = "Authorization",
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "JWT",
+            In = ParameterLocation.Header,
+            Description = "Enter your JWT access token."
+        });
+
+    options.AddSecurityRequirement(document =>
+        new OpenApiSecurityRequirement
+        {
+            [new OpenApiSecuritySchemeReference(
+                "Bearer", document)] = new List<string>()
+        });
 });
+
 
 // Health checks.
 builder.Services.AddHealthChecks()
