@@ -76,6 +76,9 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("IssuedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid>("Revision")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()

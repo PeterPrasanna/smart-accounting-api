@@ -4,6 +4,7 @@ using Accounting.Application;
 using Accounting.Infrastructure;
 using Accounting.Infrastructure.Persistence;
 using Accounting.Infrastructure.Persistence.Seed;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,7 +15,13 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
 // Controllers.
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(
+            new JsonStringEnumConverter(
+                allowIntegerValues: false));
+    });
 
 // Global exception handling.
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();

@@ -74,5 +74,8 @@ public class InvoiceConfiguration
         // Optimistic concurrency.
         builder.Property<byte[]>("RowVersion")
             .IsRowVersion();
+
+        builder.Property(x => x.Revision)
+            .IsRequired();
     }
 }

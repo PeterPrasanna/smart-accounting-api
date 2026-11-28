@@ -23,6 +23,8 @@ public class Invoice
 
     public DateTime? IssuedAt { get; private set; }
 
+    public Guid Revision { get; private set; } = Guid.NewGuid();
+
     public IReadOnlyCollection<InvoiceLine> Lines =>
         _lines.AsReadOnly();
 
@@ -84,6 +86,8 @@ public class Invoice
             vatRate);
 
         _lines.Add(line);
+
+        MarkAsModified();
     }
 
     public void RemoveLine(Guid lineId)
@@ -96,6 +100,8 @@ public class Invoice
             throw new DomainException("Invoice line not found.");
 
         _lines.Remove(line);
+
+        MarkAsModified();
     }
 
     public void Issue()
@@ -115,6 +121,8 @@ public class Invoice
 
         Status = InvoiceStatus.Issued;
         IssuedAt = DateTime.UtcNow;
+
+        MarkAsModified();
     }
 
     public void RegisterPayment(
@@ -143,6 +151,8 @@ public class Invoice
         Status = RemainingAmount == 0
             ? InvoiceStatus.Paid
             : InvoiceStatus.PartiallyPaid;
+
+        MarkAsModified();
     }
 
     public void Cancel()
@@ -150,6 +160,8 @@ public class Invoice
         EnsureDraft();
 
         Status = InvoiceStatus.Cancelled;
+
+        MarkAsModified();
     }
 
     private void EnsureDraft()
@@ -157,5 +169,10 @@ public class Invoice
         if (Status != InvoiceStatus.Draft)
             throw new DomainException(
                 "Only draft invoices can be modified.");
+    }
+
+    private void MarkAsModified()
+    {
+        Revision = Guid.NewGuid();
     }
 }
