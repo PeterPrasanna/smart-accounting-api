@@ -10,6 +10,12 @@ using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
+if (builder.Environment.IsEnvironment("Testing"))
+{
+    // Test configuration is supplied by
+    // AccountingApiFactory.
+}
+
 // Application layer.
 builder.Services.AddApplication();
 
