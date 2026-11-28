@@ -5,6 +5,7 @@ using Accounting.Infrastructure;
 using Accounting.Infrastructure.Persistence;
 using Accounting.Infrastructure.Persistence.Seed;
 using System.Text.Json.Serialization;
+using Accounting.Infrastructure.Identity;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -25,6 +26,7 @@ builder.Services.AddControllers()
 
 // Global exception handling.
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
 builder.Services.AddProblemDetails();
 
 // Swagger.
@@ -48,9 +50,23 @@ var app = builder.Build();
 
 // Global exception middleware.
 app.UseExceptionHandler();
+app.UseAuthentication();
+app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())
 {
+    if (app.Configuration.GetValue<bool>(
+    "Database:SeedIdentity"))
+    {
+        await using var identityScope =
+            app.Services.CreateAsyncScope();
+
+        var identitySeeder = identityScope.ServiceProvider
+            .GetRequiredService<IdentitySeeder>();
+
+        await identitySeeder.SeedAsync();
+    }
+
     app.UseSwagger();
 
     app.UseSwaggerUI(options =>

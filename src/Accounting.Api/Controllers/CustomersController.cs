@@ -4,10 +4,13 @@ using Accounting.Application.DTOs.Common;
 using Accounting.Application.DTOs.Customers;
 using Accounting.Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Accounting.Application.Security;
 
 namespace Accounting.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/v1/customers")]
 [Produces("application/json")]
 public class CustomersController : ControllerBase
@@ -60,6 +63,7 @@ public class CustomersController : ControllerBase
         typeof(CustomerDto),
         StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [Authorize(Roles = Roles.WriteAccess)]
     public async Task<ActionResult<CustomerDto>> Create(
         [FromBody] CreateCustomerRequest request,
         CancellationToken cancellationToken)
@@ -79,6 +83,7 @@ public class CustomersController : ControllerBase
         StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [Authorize(Roles = Roles.WriteAccess)]
     public async Task<ActionResult<CustomerDto>> Update(
         Guid id,
         [FromBody] UpdateCustomerRequest request,
@@ -96,6 +101,7 @@ public class CustomersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> Delete(
         Guid id,
         CancellationToken cancellationToken)

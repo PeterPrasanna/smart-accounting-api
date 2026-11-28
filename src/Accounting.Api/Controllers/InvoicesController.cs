@@ -4,10 +4,13 @@ using Accounting.Application.DTOs.Invoices;
 using Accounting.Application.DTOs.Payments;
 using Accounting.Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Accounting.Application.Security;
 
 namespace Accounting.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/v1/invoices")]
 [Produces("application/json")]
 public class InvoicesController : ControllerBase
@@ -45,6 +48,7 @@ public class InvoicesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [Authorize(Roles = Roles.WriteAccess)]
     public async Task<ActionResult<InvoiceDto>> Create(
         [FromBody] CreateInvoiceRequest request,
         CancellationToken cancellationToken)
@@ -59,6 +63,7 @@ public class InvoicesController : ControllerBase
     }
 
     [HttpPost("{id:guid}/lines")]
+    [Authorize(Roles = Roles.WriteAccess)]
     public async Task<ActionResult<InvoiceDto>> AddLine(
         Guid id,
         [FromBody] AddInvoiceLineRequest request,
@@ -69,6 +74,7 @@ public class InvoicesController : ControllerBase
     }
 
     [HttpDelete("{id:guid}/lines/{lineId:guid}")]
+    [Authorize(Roles = Roles.WriteAccess)]
     public async Task<ActionResult<InvoiceDto>> RemoveLine(
         Guid id,
         Guid lineId,
@@ -79,6 +85,7 @@ public class InvoicesController : ControllerBase
     }
 
     [HttpPost("{id:guid}/issue")]
+    [Authorize(Roles = Roles.WriteAccess)]
     public async Task<ActionResult<InvoiceDto>> Issue(
         Guid id,
         CancellationToken cancellationToken)
@@ -88,6 +95,7 @@ public class InvoicesController : ControllerBase
     }
 
     [HttpPost("{id:guid}/payments")]
+    [Authorize(Roles = Roles.WriteAccess)]
     public async Task<ActionResult<InvoiceDto>> RegisterPayment(
         Guid id,
         [FromBody] RegisterPaymentRequest request,
@@ -107,6 +115,7 @@ public class InvoicesController : ControllerBase
     }
 
     [HttpPost("{id:guid}/cancel")]
+    [Authorize(Roles = Roles.WriteAccess)]
     public async Task<ActionResult<InvoiceDto>> Cancel(
         Guid id,
         CancellationToken cancellationToken)
