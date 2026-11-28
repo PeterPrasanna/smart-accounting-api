@@ -12,8 +12,19 @@ public interface ICustomerRepository
     Task<IReadOnlyList<Customer>> GetAllAsync(
         CancellationToken cancellationToken = default);
 
+    Task<(IReadOnlyList<Customer> Items, int TotalCount)>
+        GetPagedAsync(
+            int page,
+            int pageSize,
+            string? search = null,
+            CancellationToken cancellationToken = default);
+
     Task<bool> ExistsAsync(
         Guid id,
+        CancellationToken cancellationToken = default);
+
+    Task<bool> HasInvoicesAsync(
+        Guid customerId,
         CancellationToken cancellationToken = default);
 
     Task AddAsync(

@@ -34,12 +34,58 @@ public class CustomerRepository : ICustomerRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<(
+        IReadOnlyList<Customer> Items,
+        int TotalCount)> GetPagedAsync(
+            int page,
+            int pageSize,
+            string? search = null,
+            CancellationToken cancellationToken = default)
+    {
+        var query = _context.Customers
+            .AsNoTracking()
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            search = search.Trim();
+
+            query = query.Where(x =>
+                x.Name.Contains(search) ||
+                x.Email.Contains(search) ||
+                (x.Siret != null &&
+                 x.Siret.Contains(search)));
+        }
+
+        var totalCount = await query
+            .CountAsync(cancellationToken);
+
+        var items = await query
+            .OrderBy(x => x.Name)
+            .ThenBy(x => x.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+        return (items, totalCount);
+    }
+
     public async Task<bool> ExistsAsync(
         Guid id,
         CancellationToken cancellationToken = default)
     {
         return await _context.Customers
             .AnyAsync(x => x.Id == id, cancellationToken);
+    }
+
+    public async Task<bool> HasInvoicesAsync(
+        Guid customerId,
+        CancellationToken cancellationToken = default)
+    {
+        return await _context.Invoices
+            .AnyAsync(
+                x => x.CustomerId == customerId,
+                cancellationToken);
     }
 
     public async Task AddAsync(

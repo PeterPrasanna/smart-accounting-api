@@ -1,15 +1,24 @@
 
+using Accounting.Api.Middleware;
+using Accounting.Application;
 using Accounting.Infrastructure;
 using Accounting.Infrastructure.Persistence;
 using Accounting.Infrastructure.Persistence.Seed;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Infrastructure.
+// Application layer.
+builder.Services.AddApplication();
+
+// Infrastructure layer.
 builder.Services.AddInfrastructure(builder.Configuration);
 
 // Controllers.
 builder.Services.AddControllers();
+
+// Global exception handling.
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
 
 // Swagger.
 builder.Services.AddEndpointsApiExplorer();
@@ -30,6 +39,9 @@ builder.Services.AddHealthChecks()
 
 var app = builder.Build();
 
+// Global exception middleware.
+app.UseExceptionHandler();
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -41,8 +53,8 @@ if (app.Environment.IsDevelopment())
             "Smart Accounting API V1");
     });
 
-    // Seed demo data only in development.
-    if (app.Configuration.GetValue<bool>("Database:SeedDemoData"))
+    if (app.Configuration.GetValue<bool>(
+        "Database:SeedDemoData"))
     {
         await using var scope = app.Services.CreateAsyncScope();
 
