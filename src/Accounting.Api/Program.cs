@@ -7,6 +7,7 @@ using Accounting.Infrastructure.Persistence.Seed;
 using System.Text.Json.Serialization;
 using Accounting.Infrastructure.Identity;
 using Microsoft.OpenApi;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -81,40 +82,54 @@ app.UseExceptionHandler();
 app.UseAuthentication();
 app.UseAuthorization();
 
+
 if (app.Environment.IsDevelopment())
 {
-    if (app.Configuration.GetValue<bool>(
-    "Database:SeedIdentity"))
-    {
-        await using var identityScope =
-            app.Services.CreateAsyncScope();
-
-        var identitySeeder = identityScope.ServiceProvider
-            .GetRequiredService<IdentitySeeder>();
-
-        await identitySeeder.SeedAsync();
-    }
-
     app.UseSwagger();
 
     app.UseSwaggerUI(options =>
     {
         options.SwaggerEndpoint(
             "/swagger/v1/swagger.json",
-            "Smart Accounting API V1");
+            "Smart Accounting API v1");
     });
+
+    await using var scope =
+        app.Services.CreateAsyncScope();
+
+    var services = scope.ServiceProvider;
+
+    if (app.Configuration.GetValue<bool>(
+        "Database:ApplyMigrations"))
+    {
+        var context = services
+            .GetRequiredService<AccountingDbContext>();
+
+        app.Logger.LogInformation(
+            "Applying database migrations.");
+
+        await context.Database.MigrateAsync();
+    }
 
     if (app.Configuration.GetValue<bool>(
         "Database:SeedDemoData"))
     {
-        await using var scope = app.Services.CreateAsyncScope();
-
-        var seeder = scope.ServiceProvider
+        var databaseSeeder = services
             .GetRequiredService<DatabaseSeeder>();
 
-        await seeder.SeedAsync();
+        await databaseSeeder.SeedAsync();
+    }
+
+    if (app.Configuration.GetValue<bool>(
+        "Database:SeedIdentity"))
+    {
+        var identitySeeder = services
+            .GetRequiredService<IdentitySeeder>();
+
+        await identitySeeder.SeedAsync();
     }
 }
+
 
 app.MapControllers();
 

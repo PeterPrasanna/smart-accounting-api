@@ -1,0 +1,35 @@
+
+# Git
+.git
+.github
+
+# Build artifacts
+**/bin
+**/obj
+
+# Tests
+tests/
+**/TestResults
+coverage-report/
+
+# IDE
+.vs/
+.vscode/
+.idea/
+**/*.user
+**/*.suo
+
+# Secrets
+.env
+.env.*
+**/appsettings.Local.json
+**/*.pfx
+**/*.pem
+**/*.key
+
+# Documentation
+docs/
+README.md
+
+# Docker configuration
+docker-compose*.yml
