@@ -293,4 +293,117 @@ public class InvoicesApiTests : IntegrationTestBase
 
         return invoice;
     }
+
+
+    [Theory]
+    [InlineData("fr-FR")]
+    [InlineData("en-US")]
+    [InlineData("de-DE")]
+    public async Task AddLine_ShouldAcceptDecimals_RegardlessOfCulture(
+        string cultureName)
+    {
+        var originalCulture =
+            System.Globalization.CultureInfo.CurrentCulture;
+
+        var originalUiCulture =
+            System.Globalization.CultureInfo.CurrentUICulture;
+
+        try
+        {
+            var culture =
+                System.Globalization.CultureInfo.GetCultureInfo(
+                    cultureName);
+
+            System.Globalization.CultureInfo.CurrentCulture =
+                culture;
+
+            System.Globalization.CultureInfo.CurrentUICulture =
+                culture;
+
+            await AuthenticateAsAdminAsync();
+
+            var invoice = await CreateInvoiceAsync();
+
+            var request = new AddInvoiceLineRequest(
+                "Technical consulting",
+                2,
+                150.50m,
+                20.50m);
+
+            using var response = await Client.PostAsJsonAsync(
+                $"/api/v1/invoices/{invoice.Id}/lines",
+                request,
+                JsonOptions);
+
+            Assert.Equal(
+                HttpStatusCode.OK, response.StatusCode);
+
+            var result = await ReadInvoiceAsync(response);
+
+            Assert.Equal(301m, result.TotalExcludingTax);
+            Assert.Equal(61.71m, result.TotalVat);
+            Assert.Equal(362.71m, result.TotalIncludingTax);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture =
+                originalCulture;
+
+            System.Globalization.CultureInfo.CurrentUICulture =
+                originalUiCulture;
+        }
+    }
+
+    [Theory]
+    [InlineData(-1, 20)]
+    [InlineData(100, -1)]
+    [InlineData(100, 101)]
+    public async Task AddLine_ShouldReturn400_WhenDecimalIsInvalid(
+        int unitPrice,
+        int vatRate)
+    {
+        await AuthenticateAsAdminAsync();
+
+        var invoice = await CreateInvoiceAsync();
+
+        var request = new AddInvoiceLineRequest(
+            "Invalid line",
+            1,
+            unitPrice,
+            vatRate);
+
+        using var response = await Client.PostAsJsonAsync(
+            $"/api/v1/invoices/{invoice.Id}/lines",
+            request,
+            JsonOptions);
+
+        Assert.Equal(
+            HttpStatusCode.BadRequest,
+            response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Payment_ShouldRejectMoreThanTwoDecimalPlaces()
+    {
+        await AuthenticateAsAdminAsync();
+
+        var invoice = await CreateInvoiceAsync();
+
+        await AddLineAsync(invoice.Id);
+        await IssueInvoiceAsync(invoice.Id);
+
+        var request = new RegisterPaymentRequest(
+            10.123m,
+            PaymentMethod.BankTransfer);
+
+        using var response = await Client.PostAsJsonAsync(
+            $"/api/v1/invoices/{invoice.Id}/payments",
+            request,
+            JsonOptions);
+
+        Assert.Equal(
+            HttpStatusCode.BadRequest,
+            response.StatusCode);
+    }
+
 }
